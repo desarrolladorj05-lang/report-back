@@ -24,6 +24,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
+    if (payload.tokenType && payload.tokenType !== "access") {
+      throw new Error("Tipo de token invalido.");
+    }
     if (!payload.tenantId) throw new Error("El token no contiene tenantId.");
     const tenant = await this.tenantResolver.resolveById(payload.tenantId);
     return {

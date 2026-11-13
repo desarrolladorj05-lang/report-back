@@ -24,7 +24,20 @@ export class AuthController {
     private readonly authzService: AuthzService,
   ) {}
 
-  @Throttle({ default: { limit: 4, ttl: 1200000 } })
+  @Throttle({
+    default: {
+      limit: 10,
+      ttl: 300000,
+      getTracker: (request) => {
+        const clientIp =
+          request.headers?.["cf-connecting-ip"] || request.ip || "unknown";
+        const username = String(request.body?.username || "anonymous")
+          .trim()
+          .toLowerCase();
+        return `${clientIp}:${username}`;
+      },
+    },
+  })
   @Post("login")
   async login(
     @Body() loginDto: LoginDto,
@@ -39,15 +52,17 @@ export class AuthController {
     if (!user) throw new UnauthorizedException("Credenciales invalidas.");
 
     const accessToken = this.authService.generateAccessToken(user);
-    response.cookie("access_token", accessToken, {
+    const refreshToken = this.authService.generateRefreshToken(user);
+    response.cookie("refresh_token", refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 3600000,
-      path: "/",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: "/api/auth",
     });
     return {
       message: "Login exitoso",
+      accessToken,
       user: {
         username: user.username,
         alias: user.alias,
@@ -55,6 +70,24 @@ export class AuthController {
         modules: user.modules,
       },
     };
+  }
+
+  @Post("refresh")
+  async refresh(
+    @Req() request: ExpressRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const session = await this.authService.refreshSession(
+      request.cookies?.["refresh_token"],
+    );
+    response.cookie("refresh_token", session.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: "/api/auth",
+    });
+    return { accessToken: session.accessToken };
   }
 
   @Throttle({ default: { limit: 5, ttl: 3600000 } })
@@ -70,6 +103,7 @@ export class AuthController {
   @Post("logout")
   logout(@Res({ passthrough: true }) response: Response) {
     response.clearCookie("access_token", { path: "/" });
+    response.clearCookie("refresh_token", { path: "/api/auth" });
     return { message: "Sesion cerrada" };
   }
 

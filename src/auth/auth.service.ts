@@ -106,6 +106,58 @@ export class AuthService {
       sub: user.id_user,
       tenantId: user.tenantId,
       modules: user.modules || [],
+      tokenType: "access",
     });
+  }
+
+  generateRefreshToken(user: any): string {
+    return this.jwtService.sign(
+      {
+        username: user.username,
+        sub: user.id_user ?? user.sub,
+        tenantId: user.tenantId,
+        modules: user.modules || [],
+        tokenType: "refresh",
+      },
+      {
+        secret:
+          process.env.JWT_REFRESH_SECRET ||
+          process.env.JWT_SECRET ||
+          "default_refresh_secret",
+        expiresIn: (process.env.JWT_REFRESH_EXPIRATION || "7d") as any,
+      },
+    );
+  }
+
+  async refreshSession(refreshToken?: string) {
+    if (!refreshToken) throw new UnauthorizedException("Sesion expirada.");
+
+    let payload: any;
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret:
+          process.env.JWT_REFRESH_SECRET ||
+          process.env.JWT_SECRET ||
+          "default_refresh_secret",
+      });
+    } catch {
+      throw new UnauthorizedException("Sesion expirada.");
+    }
+
+    if (payload.tokenType !== "refresh" || !payload.tenantId) {
+      throw new UnauthorizedException("Token de renovacion invalido.");
+    }
+
+    await this.tenantResolver.resolveById(payload.tenantId);
+    const user = {
+      id_user: payload.sub,
+      username: payload.username,
+      tenantId: payload.tenantId,
+      modules: payload.modules || [],
+    };
+    return {
+      accessToken: this.generateAccessToken(user),
+      refreshToken: this.generateRefreshToken(user),
+    };
   }
 }

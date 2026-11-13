@@ -21,6 +21,10 @@ export const envValidationSchema = Joi.object({
   TENANT_IDLE_TIMEOUT_MS: Joi.number().integer().positive().default(30000),
   DB_CONNECTION_TIMEOUT_MS: Joi.number().integer().positive().default(15000),
   DB_STATEMENT_TIMEOUT_MS: Joi.number().integer().positive().default(60000),
+  JWT_SECRET: Joi.string().default("default_secret"),
+  JWT_EXPIRATION: Joi.string().default("1h"),
+  JWT_REFRESH_SECRET: Joi.string().optional(),
+  JWT_REFRESH_EXPIRATION: Joi.string().default("7d"),
   PORT: Joi.number().default(1506),
   NODE_ENV: Joi.string()
     .valid("development", "production", "test")
