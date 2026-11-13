@@ -265,6 +265,33 @@ sales_daily AS MATERIALIZED (
     )
   GROUP BY rs.id_daily_report, rs.id_local, sd.id_product
 ),
+-- inventory_output es la fuente autoritativa para traslados confirmados. El
+-- mismo traslado puede existir tambien como venta/movimiento y no debe sumarse.
+inventory_transfer_daily AS (
+  SELECT
+    fr.id_daily_report,
+    iod.local_id,
+    iod.product_id,
+    SUM(COALESCE(iod.quantity, 0))::numeric AS warehouse_transfer
+  FROM filtered_reports fr
+  JOIN public.inventory_output io
+    ON io.output_date = fr.report_date
+   AND io.output_type_id = 3160068
+   AND io.status_id = 40033
+   AND io.state_audit = 1200001
+  JOIN public.inventory_output_detail iod
+    ON iod.output_id = io.id_inventory_output
+   AND iod.local_id = fr.id_local
+   AND iod.state_audit = 1200001
+  WHERE EXISTS (
+    SELECT 1
+    FROM selected_tanks st
+    WHERE st.local_id = iod.local_id
+      AND st.warehouse_id = iod.warehouse_id
+      AND st.product_id = iod.product_id
+  )
+  GROUP BY fr.id_daily_report, iod.local_id, iod.product_id
+),
 -- Filas con daily_report (fuente principal)
 daily_report_rows AS (
   SELECT
@@ -279,14 +306,14 @@ daily_report_rows AS (
     dd.stock_initial,
     dd.income,
     COALESCE(sd.internal_consumption, 0)::numeric AS internal_consumption,
-    COALESCE(sd.warehouse_transfer, 0)::numeric AS warehouse_transfer,
+    COALESCE(itd.warehouse_transfer, sd.warehouse_transfer, 0)::numeric AS warehouse_transfer,
     COALESCE(sd.sales, 0)::numeric AS sales,
     COALESCE(sd.external_sales, 0)::numeric AS external_sales,
     (
       dd.stock_initial
       + dd.income
       - COALESCE(sd.internal_consumption, 0)
-      - COALESCE(sd.warehouse_transfer, 0)
+      - COALESCE(itd.warehouse_transfer, sd.warehouse_transfer, 0)
       - COALESCE(sd.sales, 0)
       - COALESCE(sd.external_sales, 0)
     )::numeric AS stock_theoretical,
@@ -297,7 +324,7 @@ daily_report_rows AS (
         dd.stock_initial
         + dd.income
         - COALESCE(sd.internal_consumption, 0)
-        - COALESCE(sd.warehouse_transfer, 0)
+        - COALESCE(itd.warehouse_transfer, sd.warehouse_transfer, 0)
         - COALESCE(sd.sales, 0)
         - COALESCE(sd.external_sales, 0)
       )
@@ -310,6 +337,10 @@ daily_report_rows AS (
     ON sd.id_daily_report = dd.id_daily_report
    AND sd.local_id = dd.local_id
    AND sd.product_id = dd.product_id
+  LEFT JOIN inventory_transfer_daily itd
+    ON itd.id_daily_report = dd.id_daily_report
+   AND itd.local_id = dd.local_id
+   AND itd.product_id = dd.product_id
 ),
 -- Grupos que tienen al menos un día sin daily_report dentro del rango
 fallback_windows AS MATERIALIZED (

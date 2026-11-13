@@ -121,11 +121,17 @@ legacy_raw AS (
   LEFT JOIN public.inventory_income ii ON ii.id_inventory_income = mp.id_income
   LEFT JOIN public.inventory_income_detail iid
     ON iid.id_income_detail = mp.income_detail_id
+  LEFT JOIN public.sale legacy_sale ON legacy_sale.id_sale = mp.id_sale
   CROSS JOIN params
   WHERE mp.state_audit = 1200001
     AND COALESCE(mp.state, 1) = 1
     AND mp.id_product IS NOT NULL
     AND mp.type IN (1400001, 1400002, 1400003, 1400004, 1400005, 1400006)
+    AND (
+      mp.id_sale IS NULL
+      OR (legacy_sale.state = 40001 AND legacy_sale.state_audit = 1200001)
+    )
+    AND (mp.id_income IS NULL OR ii.status IS DISTINCT FROM 40002)
     AND COALESCE(mp.effective_at, mp.created_at) <= p_movement_to
     AND (COALESCE(cardinality(p_local_ids), 0) = 0 OR mp.id_local = ANY(p_local_ids))
     AND (
@@ -210,6 +216,7 @@ v2_raw AS (
    AND d.state_audit = 1200001
   LEFT JOIN public.sale_detail sd ON sd.id_sale_detail = d.sale_detail_id
   LEFT JOIN public.inventory_income ii ON ii.id_inventory_income = m.income_id
+  LEFT JOIN public.sale movement_sale ON movement_sale.id_sale = m.sale_id
   LEFT JOIN public.inventory_output io
     ON io.id_inventory_output = m.inventory_output_id
   LEFT JOIN public.inventory_output_detail iod
@@ -217,6 +224,11 @@ v2_raw AS (
   CROSS JOIN params
   WHERE m.state_audit = 1200001
     AND COALESCE(m.status_id, 40001) IN (40001, 40044)
+    AND (
+      m.sale_id IS NULL
+      OR (movement_sale.state = 40001 AND movement_sale.state_audit = 1200001)
+    )
+    AND (m.income_id IS NULL OR ii.status IS DISTINCT FROM 40002)
     AND m.reversal_of_movement_id IS NULL
     AND d.reversal_of_detail_id IS NULL
     AND NOT EXISTS (
