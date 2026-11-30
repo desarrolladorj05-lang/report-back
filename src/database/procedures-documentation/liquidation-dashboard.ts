@@ -21,6 +21,7 @@ export interface LiquidationDashboardProcedureResult {
     date: string;
     cash_collected: number;
     card_collected: number;
+    loan_collected: number;
     deposited: number;
     deposit_count: number;
     locations: Array<{
@@ -28,6 +29,7 @@ export interface LiquidationDashboardProcedureResult {
       localName: string;
       cashCollected: number;
       cardCollected: number;
+      loanCollected: number;
       deposited: number;
       depositCount: number;
       cashRegisters: Array<{
@@ -36,6 +38,7 @@ export interface LiquidationDashboardProcedureResult {
         responsible: string;
         cashCollected: number;
         cardCollected: number;
+        loanCollected: number;
         cashDeposited: number;
         cardDeposited: number;
         deposited: number;

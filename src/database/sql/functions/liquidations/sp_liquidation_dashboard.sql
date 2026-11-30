@@ -198,6 +198,7 @@ reconciliation_cash_registers AS (
     sc.responsible,
     COALESCE(SUM(lr.total_collected) FILTER (WHERE UPPER(gp.abbreviation) = 'CASH'), 0)::numeric AS cash_collected,
     COALESCE(SUM(lr.total_collected) FILTER (WHERE UPPER(gp.abbreviation) = 'CARD'), 0)::numeric AS card_collected,
+    COALESCE(SUM(lr.total_collected) FILTER (WHERE lr.group_id = 1930005 OR UPPER(gp.abbreviation) = 'LOAN_STAFF'), 0)::numeric AS loan_collected,
     0::numeric AS cash_deposited,
     0::numeric AS card_deposited,
     0::numeric AS deposited,
@@ -209,7 +210,8 @@ reconciliation_cash_registers AS (
     AND gp.parent_group_id = 1930000
     AND gp.is_active = TRUE
     AND gp.state_audit = 1200001
-  WHERE UPPER(gp.abbreviation) IN ('CASH', 'CARD')
+  WHERE UPPER(gp.abbreviation) IN ('CASH', 'CARD', 'LOAN_STAFF')
+    OR lr.group_id = 1930005
   GROUP BY sc.id_cash_register, sc.cash_register_code, sc.business_date,
     sc.local_number, sc.local_name, sc.responsible
 ),
@@ -220,12 +222,14 @@ reconciliation_collected_locations AS (
     local_name,
     SUM(cash_collected)::float AS cash_collected,
     SUM(card_collected)::float AS card_collected,
+    SUM(loan_collected)::float AS loan_collected,
     jsonb_agg(jsonb_build_object(
       'id', id_cash_register,
       'cashRegisterCode', cash_register_code,
       'responsible', responsible,
       'cashCollected', cash_collected,
       'cardCollected', card_collected,
+      'loanCollected', loan_collected,
       'cashDeposited', cash_deposited,
       'cardDeposited', card_deposited,
       'deposited', deposited,
@@ -241,6 +245,7 @@ reconciliation_locations AS (
     COALESCE(collected.local_name, deposits.local_name) AS local_name,
     COALESCE(collected.cash_collected, 0)::float AS cash_collected,
     COALESCE(collected.card_collected, 0)::float AS card_collected,
+    COALESCE(collected.loan_collected, 0)::float AS loan_collected,
     COALESCE(deposits.deposited, 0)::float AS deposited,
     COALESCE(deposits.deposit_count, 0)::int AS deposit_count,
     COALESCE(collected.cash_registers, '[]'::jsonb) AS cash_registers
@@ -254,6 +259,7 @@ reconciliation_totals AS (
     business_date,
     SUM(cash_collected)::float AS cash_collected,
     SUM(card_collected)::float AS card_collected,
+    SUM(loan_collected)::float AS loan_collected,
     SUM(deposited)::float AS deposited,
     SUM(deposit_count)::int AS deposit_count,
     jsonb_agg(jsonb_build_object(
@@ -261,6 +267,7 @@ reconciliation_totals AS (
       'localName', local_name,
       'cashCollected', cash_collected,
       'cardCollected', card_collected,
+      'loanCollected', loan_collected,
       'deposited', deposited,
       'depositCount', deposit_count,
       'cashRegisters', cash_registers
@@ -273,6 +280,7 @@ reconciliation_daily AS (
     TO_CHAR(days.business_date, 'YYYY-MM-DD') AS date,
     COALESCE(r.cash_collected, 0)::float AS cash_collected,
     COALESCE(r.card_collected, 0)::float AS card_collected,
+    COALESCE(r.loan_collected, 0)::float AS loan_collected,
     COALESCE(r.deposited, 0)::float AS deposited,
     COALESCE(r.deposit_count, 0)::int AS deposit_count,
     COALESCE(r.locations, '[]'::jsonb) AS locations

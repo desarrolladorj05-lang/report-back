@@ -192,7 +192,8 @@ export class LiquidationDashboardService {
       depositReconciliation: data.depositReconciliation.map((row) => {
         const cashCollected = number(row.cash_collected);
         const cardCollected = number(row.card_collected);
-        const totalCollected = cashCollected + cardCollected;
+        const loanCollected = number(row.loan_collected);
+        const totalCollected = cashCollected + cardCollected + loanCollected;
         const depositedAmount = number(row.deposited);
         const depositCount = number(row.deposit_count);
         const difference = totalCollected - depositedAmount;
@@ -200,6 +201,7 @@ export class LiquidationDashboardService {
           date: String(row.date),
           cashCollected,
           cardCollected,
+          loanCollected,
           totalCollected,
           deposited: depositedAmount,
           depositCount,
@@ -215,7 +217,8 @@ export class LiquidationDashboardService {
           locations: (row.locations ?? []).map((location) => {
             const locationCash = number(location.cashCollected);
             const locationCard = number(location.cardCollected);
-            const locationTotal = locationCash + locationCard;
+            const locationLoan = number(location.loanCollected);
+            const locationTotal = locationCash + locationCard + locationLoan;
             const locationDeposited = number(location.deposited);
             const locationDepositCount = number(location.depositCount);
             return {
@@ -223,6 +226,7 @@ export class LiquidationDashboardService {
               localName: location.localName,
               cashCollected: locationCash,
               cardCollected: locationCard,
+              loanCollected: locationLoan,
               totalCollected: locationTotal,
               deposited: locationDeposited,
               depositCount: locationDepositCount,
@@ -231,7 +235,8 @@ export class LiquidationDashboardService {
                 (cashRegister) => {
                   const cash = number(cashRegister.cashCollected);
                   const card = number(cashRegister.cardCollected);
-                  const cashRegisterCollected = cash + card;
+                  const loan = number(cashRegister.loanCollected);
+                  const cashRegisterCollected = cash + card + loan;
                   const cashDeposited = number(cashRegister.cashDeposited);
                   const cardDeposited = number(cashRegister.cardDeposited);
                   const cashRegisterDeposited = number(cashRegister.deposited);
@@ -244,6 +249,7 @@ export class LiquidationDashboardService {
                     responsible: cashRegister.responsible,
                     cashCollected: cash,
                     cardCollected: card,
+                    loanCollected: loan,
                     totalCollected: cashRegisterCollected,
                     cashDeposited,
                     cardDeposited,
@@ -416,6 +422,7 @@ export class LiquidationDashboardService {
       [
         "cashCollected",
         "cardCollected",
+        "loanCollected",
         "totalCollected",
         "deposited",
         "depositCount",

@@ -61,6 +61,7 @@ export interface LiquidationDepositReconciliation {
   date: string;
   cashCollected: number;
   cardCollected: number;
+  loanCollected: number;
   totalCollected: number;
   deposited: number;
   depositCount: number;
@@ -71,6 +72,7 @@ export interface LiquidationDepositReconciliation {
     localName: string;
     cashCollected: number;
     cardCollected: number;
+    loanCollected: number;
     totalCollected: number;
     deposited: number;
     depositCount: number;
@@ -81,6 +83,7 @@ export interface LiquidationDepositReconciliation {
       responsible: string;
       cashCollected: number;
       cardCollected: number;
+      loanCollected: number;
       totalCollected: number;
       cashDeposited: number;
       cardDeposited: number;
