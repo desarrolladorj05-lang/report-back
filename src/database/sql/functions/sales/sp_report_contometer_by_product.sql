@@ -21,29 +21,15 @@ SELECT ARRAY_AGG(DISTINCT cr.id_cash_register) INTO v_cash_ids
 FROM public.cash_register cr
     JOIN public.local l ON cr.id_local = l.id_local
     JOIN public.work_shift ws ON cr.id_work_shift = ws.id_work_shift
-    LEFT JOIN public.work_shift ws_ref ON l.id_local = ws_ref.id_local
-    AND ws_ref.shift_name = 'MAÑANA'
 WHERE l.local_number = p_id_local
     AND cr.state_audit = 1200001 -- Registro Activo
     AND (
         v_shift_pattern IS NULL
         OR ws.shift_name = v_shift_pattern
     )
-    AND (
-        CASE
-            WHEN ws.shift_name = 'MAÑANA' THEN to_char(
-                (cr.opennig_date AT TIME ZONE 'America/Lima'),
-                'DD/MM/YYYY'
-            )
-            WHEN (cr.opennig_date AT TIME ZONE 'America/Lima')::time < COALESCE(ws_ref.start_time, '07:30:00'::time) THEN to_char(
-                (cr.opennig_date AT TIME ZONE 'America/Lima') - interval '1 day',
-                'DD/MM/YYYY'
-            )
-            ELSE to_char(
-                (cr.opennig_date AT TIME ZONE 'America/Lima'),
-                'DD/MM/YYYY'
-            )
-        END
+    AND TO_CHAR(
+        public.fn_business_date(cr.opennig_date, ws.start_time, ws.end_time),
+        'DD/MM/YYYY'
     ) = p_fecha_busqueda;
 -- Si no hay ninguna caja abierta o cerrada hoy, devolvemos estructura limpia en lugar de null
 IF v_cash_ids IS NULL
@@ -131,7 +117,9 @@ RETURN (
             JOIN public.product p ON p.product_id = sd.id_product
         WHERE COALESCE(s_op.state, 40001) = 40001
             AND COALESCE(s_op.state_audit, 1200001) = 1200001
-            AND sd.sale_type = 1300001
+            AND sd.sale_type = 1300001 -- El canje (tipo 6) puede duplicar la venta que luego se registra
+            -- al despachar el combustible por el surtidor.
+            AND COALESCE(s_op.id_sale_operation_type, 0) <> 6
             AND (
                 p_id_producto IS NULL
                 OR sd.id_product = p_id_producto
@@ -144,7 +132,7 @@ RETURN (
             s.name,
             h.hose_name,
             h.hose_position,
-            sd.unit_price 
+            sd.unit_price
     ),
     -- 4. Combinación mediante FULL JOIN usando producto, manguera y precio
     detalle_completo AS (
@@ -198,7 +186,7 @@ RETURN (
         WHERE product_id IS NOT NULL
         GROUP BY product_id,
             product_name,
-            unit_price 
+            unit_price
     )
     SELECT jsonb_build_object(
             'id_turno',
