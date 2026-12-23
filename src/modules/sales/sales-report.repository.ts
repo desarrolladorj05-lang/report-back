@@ -92,7 +92,8 @@ export class SalesReportRepository extends BaseRepository<any> {
       params: {
         p_id_local: idLocal,
         p_fecha_busqueda: fecha,
-        p_id_turno: idTurno ?? null,
+        // El frontend usa 0 para representar "todos los turnos"; el SP espera NULL.
+        p_id_turno: idTurno && idTurno > 0 ? idTurno : null,
         p_id_producto: idProducto ?? null,
       },
     });
