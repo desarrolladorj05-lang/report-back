@@ -78,14 +78,14 @@ BEGIN
             SUM(CASE WHEN id_sale_operation_type = 8 THEN total_amount ELSE 0 END)::numeric(10,2) AS traslado_interno,
             SUM(transferencia_gratuita)::numeric(10,2) AS gratuita,
             SUM(total_discount)::numeric(10,2) AS descuentos,
-            (SUM(CASE WHEN id_sale_document_type IN (1,2) AND id_sale_operation_type = 2 THEN outstanding_balance ELSE 0 END) + 
-            SUM(CASE WHEN id_sale_document_type = 3 AND id_sale_operation_type = 2 THEN total_amount ELSE 0 END))::numeric(10,2) AS credito,
+            (SUM(CASE WHEN id_sale_document_type IN (1,2) AND id_sale_operation_type IN (2,11) THEN outstanding_balance ELSE 0 END) + 
+            SUM(CASE WHEN id_sale_document_type = 3 AND id_sale_operation_type IN (2,11) THEN total_amount ELSE 0 END))::numeric(10,2) AS credito,
             (SUM(CASE WHEN id_sale_document_type = 3 AND id_sale_operation_type = 7 THEN total_amount ELSE 0 END) + 
             SUM(applied_advance_amount))::numeric(10,2) AS adelanto,
             (SUM(total_amount) 
                 - SUM(CASE WHEN id_sale_operation_type IN (3,4,8) THEN total_amount ELSE 0 END)
-                - (SUM(CASE WHEN id_sale_document_type IN (1,2) AND id_sale_operation_type = 2 THEN outstanding_balance ELSE 0 END) + 
-                SUM(CASE WHEN id_sale_document_type = 3 AND id_sale_operation_type = 2 THEN total_amount ELSE 0 END))
+                - (SUM(CASE WHEN id_sale_document_type IN (1,2) AND id_sale_operation_type IN (2,11) THEN outstanding_balance ELSE 0 END) + 
+                SUM(CASE WHEN id_sale_document_type = 3 AND id_sale_operation_type IN (2,11) THEN total_amount ELSE 0 END))
                 - (SUM(CASE WHEN id_sale_document_type = 3 AND id_sale_operation_type = 7 THEN total_amount ELSE 0 END))
             )::numeric(10,2) as venta_contada_esperada
         FROM base_ventas_unificadas bv
