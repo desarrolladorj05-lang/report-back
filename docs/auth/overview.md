@@ -5,7 +5,6 @@
 | Metodo | Ruta | Autenticacion | Proposito |
 |---|---|---|---|
 | `POST` | `/api/auth/login` | no | Validar usuario, resolver tenant y crear cookie. |
-| `POST` | `/api/auth/register` | no | Registrar un usuario en el tenant resuelto. |
 | `POST` | `/api/auth/logout` | no | Eliminar la cookie `access_token`. |
 | `GET` | `/api/auth/profile` | JWT | Retornar la identidad autenticada. |
 | `GET` | `/api/auth/bootstrap` | JWT | Retornar menus, permisos y sedes efectivas. |
@@ -27,6 +26,8 @@ login tiene un limite de cuatro intentos cada veinte minutos.
 
 La respuesta no expone el token. El servidor crea una cookie HTTP-only llamada
 `access_token`, valida por una hora y marcada como `secure` en produccion.
+El registro publico de usuarios esta deshabilitado; las cuentas se administran
+desde Backoffice.
 
 ## Uso del token
 

@@ -14,6 +14,7 @@ Ambos requieren JWT y aceptan:
 | `dateFrom` | fecha ISO | si | Inicio inclusivo. |
 | `dateTo` | fecha ISO | si | Fin inclusivo. |
 | `localNumber` | entero positivo | no | Limita el reporte a una sede. |
+| `localNumbers` | lista de enteros positivos | no | Limita el dashboard a varias sedes asignadas; también admite valores separados por coma. |
 
 ```bash
 curl "http://localhost:3000/api/report/liquidations/dashboard?dateFrom=2026-09-01&dateTo=2026-09-16" \

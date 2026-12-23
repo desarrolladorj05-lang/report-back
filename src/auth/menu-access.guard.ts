@@ -30,11 +30,23 @@ export class MenuAccessGuard implements CanActivate {
     throw new ForbiddenException("No tienes acceso a este reporte");
   }
 
-  private flattenPaths(menus: Array<{ path: string | null; children: any[] }>) {
+  private flattenPaths(
+    menus: Array<{
+      path: string | null;
+      isActive: boolean;
+      children: any[];
+    }>,
+  ) {
     const paths = new Set<string>();
-    const visit = (items: Array<{ path: string | null; children: any[] }>) => {
+    const visit = (
+      items: Array<{
+        path: string | null;
+        isActive: boolean;
+        children: any[];
+      }>,
+    ) => {
       items.forEach((item) => {
-        if (item.path) paths.add(this.normalize(item.path));
+        if (item.isActive && item.path) paths.add(this.normalize(item.path));
         visit(item.children ?? []);
       });
     };

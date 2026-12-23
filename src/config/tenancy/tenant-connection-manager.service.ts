@@ -44,7 +44,7 @@ export class TenantConnectionManager implements OnModuleDestroy {
     const source = new DataSource({
       type: "postgres",
       host: this.config.get<string>("DB_HOST"),
-      port: this.config.get<number>("DB_PORT", 1506),
+      port: this.config.get<number>("DB_PORT", 5432),
       username: this.config.get<string>("DB_USER"),
       password: this.config.get<string>("DB_PASSWORD"),
       database,
@@ -54,7 +54,7 @@ export class TenantConnectionManager implements OnModuleDestroy {
           : false,
       entities: [join(__dirname, "../../**/*.entity{.ts,.js}")],
       synchronize: false,
-      logging: this.config.get<string>("NODE_ENV") === "development",
+      logging: false,
       extra: {
         max: this.config.get<number>("TENANT_POOL_SIZE", 15),
         connectionTimeoutMillis: this.config.get<number>(

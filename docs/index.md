@@ -27,6 +27,7 @@ repositorio.
 3. [Multitenancy](tenancy/overview.md)
 4. [Funciones e indices SQL](database/sql-objects.md)
 5. [Catalogo de modulos](modules/sales.md)
+6. [Ventas comerciales](modules/commercial-sales.md)
 
 ## Criterio editorial
 

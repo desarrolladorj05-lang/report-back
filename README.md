@@ -22,8 +22,7 @@ npm install
 npm run start:dev
 ```
 
-La API usa el prefijo global `/api`. El puerto se obtiene de `PORT` o
-`API_PORT` y, si ambos faltan, usa `3000`.
+La API usa el prefijo global `/api`. Escucha en `PORT` (por defecto `1506`).
 
 ## Comandos
 

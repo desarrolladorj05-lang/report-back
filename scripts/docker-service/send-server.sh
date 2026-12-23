@@ -8,7 +8,7 @@ IMAGE_NAME="${IMAGE_NAME:-backend-reports-isi}"
 IMAGE_TAR="${IMAGE_TAR:-$PROJECT_ROOT/${IMAGE_NAME}.tar}"
 ENV_FILE="${ENV_FILE:-$PROJECT_ROOT/.env.production}"
 SCRIPTS_DIR="${SCRIPTS_DIR:-$PROJECT_ROOT/scripts/docker-service}"
-TARGET="${TARGET:-IsiGlobal:/home/ubuntu/proyects/backend-reports-isi}"
+TARGET="${TARGET:-server-isi-prod:/home/ubuntu/proyects/backend-reports-isi}"
 SSH_OPTS="${SSH_OPTS:--o StrictHostKeyChecking=accept-new}"
 
 if [[ ! -f "$IMAGE_TAR" ]]; then

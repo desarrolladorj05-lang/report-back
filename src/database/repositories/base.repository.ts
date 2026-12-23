@@ -12,6 +12,7 @@ import {
   Repository,
 } from "typeorm";
 import { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity";
+import { Logger } from "@nestjs/common";
 import {
   ProcedureNameEnum,
   ProcedureParamMap,
@@ -20,6 +21,7 @@ import {
 } from "../procedures-documentation/procedure-registry";
 
 export abstract class BaseRepository<T> {
+  private readonly logger = new Logger(BaseRepository.name);
   protected readonly entity: EntityTarget<T>;
   private readonly dsFactory: TenantDataSourceFactory;
   constructor(entity: EntityTarget<T>, dsFactory: TenantDataSourceFactory) {
@@ -144,7 +146,7 @@ export abstract class BaseRepository<T> {
 
     const placeholders = paramValues.map((_, i) => `$${i + 1}`).join(", ");
     const query = `${isSelect ? "SELECT * FROM" : "CALL"} ${name}(${placeholders})`;
-    //console.log(query, paramValues);
+    this.logger.log(`[SP] ${name}`);
     const runner = await this.getManager(transactionalManager);
     const result = await runner.query(query, paramValues);
     if (!isSelect) return null;

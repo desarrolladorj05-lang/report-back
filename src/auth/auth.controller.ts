@@ -13,7 +13,6 @@ import { Throttle } from "@nestjs/throttler";
 import { Request as ExpressRequest, Response } from "express";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
-import { RegisterDto } from "./dto/register.dto";
 import { JwtAuthGuard } from "./jwt.auth.guard";
 import { AuthzService } from "./authz.service";
 
@@ -55,16 +54,6 @@ export class AuthController {
         modules: user.modules,
       },
     };
-  }
-
-  @Throttle({ default: { limit: 5, ttl: 3600000 } })
-  @Post("register")
-  register(@Body() registerDto: RegisterDto, @Req() request: ExpressRequest) {
-    return this.authService.register(
-      registerDto.username,
-      registerDto.password,
-      this.getClientOrigin(request),
-    );
   }
 
   @Post("logout")

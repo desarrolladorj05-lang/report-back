@@ -74,21 +74,6 @@ export class AuthService {
     };
   }
 
-  async register(username: string, password: string, clientOrigin?: string) {
-    const tenant = await this.tenantResolver.resolveForLogin(clientOrigin);
-    const dataSource = await this.tenantDataSourceFactory.get();
-    const userRepository = dataSource.getRepository(user_auth);
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const user = userRepository.create({
-      username: username.trim().toLowerCase(),
-      password: hashedPassword,
-      tenant_id: tenant.id,
-      is_active: true,
-      state_audit: "40001",
-    });
-    return userRepository.save(user);
-  }
-
   generateAccessToken(user: any): string {
     return this.jwtService.sign({
       username: user.username,

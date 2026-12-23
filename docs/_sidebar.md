@@ -11,6 +11,7 @@
 - **Modulos funcionales**
   - [Autenticacion](auth/overview.md)
   - [Ventas](modules/sales.md)
+  - [Ventas comerciales](modules/commercial-sales.md)
   - [Caja chica](modules/cash-petty.md)
   - [Liquidaciones](modules/liquidations.md)
   - [Productos](modules/products.md)

@@ -13,6 +13,9 @@ Todos los endpoints, excepto `time`, requieren JWT.
 
 `date` se recibe como texto porque las funciones heredadas esperan el formato
 operativo del reporte. Los identificadores opcionales se transforman a numero.
+Los endpoints de contómetro y detalle de clientes requieren una sede efectiva.
+Si el usuario tiene una sola sede asignada, el backend la aplica aunque no se
+envíe `id_local`; los usuarios con acceso a todas las sedes deben especificarla.
 
 Ejemplo:
 

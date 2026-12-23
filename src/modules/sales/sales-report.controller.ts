@@ -109,13 +109,16 @@ export class SalesReportController {
     @Query() query: ContometroByProductDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    await this.authzService.resolveLocalNumber(
+    const scope = await this.authzService.resolveLocalNumber(
       request.user.userId,
       query.id_local,
     );
+    if (scope.localNumber === undefined) {
+      throw new BadRequestException("Debes seleccionar una sede");
+    }
     const start = Date.now();
     const result = await this.reportService.getContometroByProduct(
-      query.id_local!,
+      scope.localNumber!,
       query.date,
       query.id_turno,
       query.id_producto,
@@ -132,13 +135,16 @@ export class SalesReportController {
     @Query() query: AllClientReportsDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    await this.authzService.resolveLocalNumber(
+    const scope = await this.authzService.resolveLocalNumber(
       request.user.userId,
       query.id_local,
     );
+    if (scope.localNumber === undefined) {
+      throw new BadRequestException("Debes seleccionar una sede");
+    }
     const start = Date.now();
     const result = await this.reportService.getAllClientReports(
-      query.id_local,
+      scope.localNumber!,
       query.date,
       query.id_concepto,
       query.id_turno,

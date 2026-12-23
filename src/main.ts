@@ -1,8 +1,9 @@
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
-import { ValidationPipe } from "@nestjs/common";
+import { Logger, ValidationPipe } from "@nestjs/common";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 import * as cookieParser from "cookie-parser";
+import type { NextFunction, Request, Response } from "express";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -16,6 +17,16 @@ async function bootstrap() {
   );
   app.useGlobalFilters(new HttpExceptionFilter());
   app.use(cookieParser());
+  const httpLogger = new Logger("HTTP");
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    const startedAt = Date.now();
+    response.on("finish", () => {
+      httpLogger.log(
+        `${request.method} ${request.originalUrl} -> ${response.statusCode} (${Date.now() - startedAt}ms)`,
+      );
+    });
+    next();
+  });
 
   const tenantDomain = process.env.TENANT_DOMAIN || "isi.com.pe";
   app.enableCors({
@@ -40,7 +51,7 @@ async function bootstrap() {
     allowedHeaders: "Content-Type, Accept, Authorization",
   });
 
-  const port = process.env.PORT || process.env.API_PORT || 3000;
+  const port = process.env.PORT || 1506;
 
   // GUARDAMOS la instancia del servidor para configurar el tiempo de espera
   const server = await app.listen(port);

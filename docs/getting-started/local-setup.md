@@ -16,9 +16,9 @@
 | `DB_USER` | si | Usuario de base de datos. |
 | `DB_PASSWORD` | si | Contrasena de base de datos. |
 | `DB_NAME` | si | Base master con el catalogo de tenants. |
+| `JWT_SECRET` | si | Secreto de firma JWT de al menos 32 caracteres. |
 | `DB_SSL` | no | Activa SSL cuando vale `true`. |
-| `PORT` | no | Puerto HTTP principal. |
-| `API_PORT` | no | Respaldo usado si no existe `PORT`. |
+| `PORT` | no | Puerto HTTP principal; por defecto `1506`. |
 | `FIXED_TENANT_DB` | no | Fuerza un tenant por nombre de base. |
 | `DEV_TENANT_ID` | no | Tenant de desarrollo cuando no se usa dominio. |
 | `DEV_TENANT_DB` | no | Base tenant asociada a `DEV_TENANT_ID`. |

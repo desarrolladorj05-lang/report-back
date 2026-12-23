@@ -22,6 +22,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/dist ./dist
 RUN mkdir -p /app/build/logs
 
-EXPOSE 3003
+EXPOSE 1506
 
 CMD ["node", "dist/main.js"]
