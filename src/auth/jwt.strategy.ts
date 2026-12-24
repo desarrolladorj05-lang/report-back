@@ -42,11 +42,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const dataSource = await this.tenantDataSourceFactory.get();
     const sessions = await dataSource.query(
       `SELECT session.id, session.last_activity_at
-       FROM public.report_auth_sessions AS session
+       FROM public.auth_sessions AS session
        JOIN public.user_auth ON user_auth.id_user = session.user_id
          AND user_auth.is_active = true
-       WHERE session.id = $1 AND session.user_id = $2 AND session.tenant_id = $3
-         AND session.status = 'ACTIVE' AND session.expires_at > now()
+       WHERE session.id = $1 AND session.user_id = $2
+         AND session.metadata_json->>'tenantId' = $3
+         AND session.module_id = 2 AND session.status_id = 40001
+         AND session.expires_at > now()
        LIMIT 1`,
       [payload.sid, payload.sub, payload.tenantId],
     );
@@ -57,7 +59,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       Date.now() - new Date(sessions[0].last_activity_at).getTime() > 60_000
     ) {
       await dataSource.query(
-        `UPDATE public.report_auth_sessions SET last_activity_at = now() WHERE id = $1`,
+        `UPDATE public.auth_sessions
+         SET last_activity_at = now(), last_seen_at = now()
+         WHERE id = $1`,
         [payload.sid],
       );
     }
