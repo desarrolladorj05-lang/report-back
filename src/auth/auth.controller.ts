@@ -6,15 +6,17 @@ import {
   Req,
   Request,
   Res,
-  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
 import { Request as ExpressRequest, Response } from "express";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { JwtAuthGuard } from "./jwt.auth.guard";
 import { AuthzService } from "./authz.service";
+
+const ACCESS_COOKIE = "access_token";
+const REFRESH_COOKIE = "refresh_token";
+const REFRESH_COOKIE_PATH = "/api/auth";
 
 @Controller("auth")
 export class AuthController {
@@ -23,42 +25,51 @@ export class AuthController {
     private readonly authzService: AuthzService,
   ) {}
 
-  @Throttle({ default: { limit: 4, ttl: 1200000 } })
   @Post("login")
   async login(
     @Body() loginDto: LoginDto,
     @Req() request: ExpressRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const user = await this.authService.validateUser(
+    const result = await this.authService.login(
       loginDto.username,
       loginDto.password,
       this.getClientOrigin(request),
+      this.getRequestContext(request),
     );
-    if (!user) throw new UnauthorizedException("Credenciales invalidas.");
-
-    const accessToken = this.authService.generateAccessToken(user);
-    response.cookie("access_token", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 3600000,
-      path: "/",
-    });
+    this.setSessionCookies(response, result);
     return {
       message: "Login exitoso",
       user: {
-        username: user.username,
-        alias: user.alias,
-        tenantId: user.tenantId,
-        modules: user.modules,
+        username: result.user.username,
+        alias: result.user.alias,
+        tenantId: result.user.tenantId,
+        modules: result.user.modules,
       },
     };
   }
 
+  @Post("refresh")
+  async refresh(
+    @Req() request: ExpressRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.authService.refresh(
+      request.cookies?.[REFRESH_COOKIE],
+      this.getRequestContext(request),
+    );
+    this.setSessionCookies(response, result);
+    return { message: "Sesion renovada" };
+  }
+
   @Post("logout")
-  logout(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie("access_token", { path: "/" });
+  async logout(
+    @Req() request: ExpressRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.authService.logout(request.cookies?.[REFRESH_COOKIE]);
+    response.clearCookie(ACCESS_COOKIE, { path: "/" });
+    response.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
     return { message: "Sesion cerrada" };
   }
 
@@ -74,6 +85,27 @@ export class AuthController {
     return this.authzService.getBootstrap(request.user.userId);
   }
 
+  private setSessionCookies(
+    response: Response,
+    result: { accessToken: string; refreshToken: string; refreshExpiresAt: Date },
+  ) {
+    const secure = process.env.NODE_ENV === "production";
+    response.cookie(ACCESS_COOKIE, result.accessToken, {
+      httpOnly: true,
+      secure,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 1000,
+      path: "/",
+    });
+    response.cookie(REFRESH_COOKIE, result.refreshToken, {
+      httpOnly: true,
+      secure,
+      sameSite: "lax",
+      maxAge: Math.max(0, result.refreshExpiresAt.getTime() - Date.now()),
+      path: REFRESH_COOKIE_PATH,
+    });
+  }
+
   private getClientOrigin(request: ExpressRequest): string | undefined {
     return (
       request.get("origin") ??
@@ -81,5 +113,12 @@ export class AuthController {
       request.get("x-client-origin") ??
       undefined
     );
+  }
+
+  private getRequestContext(request: ExpressRequest) {
+    return {
+      ipAddress: request.ip,
+      userAgent: request.get("user-agent") ?? undefined,
+    };
   }
 }

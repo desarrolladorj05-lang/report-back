@@ -1,10 +1,20 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigType } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
 import { Request } from "express";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { appConfig } from "../config/app.config";
 import { TenantResolverService } from "../config/tenancy/tenant-resolver.service";
+import { TenantDataSourceFactory } from "../config/tenancy/tenant-ds.factory";
+
+type AccessTokenPayload = {
+  sub: string;
+  username: string;
+  tenantId: string;
+  sid: string;
+  tokenType: string;
+  modules?: Array<{ id: number; code: string; name: string; route: string }>;
+};
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -12,6 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     @Inject(appConfig.KEY)
     config: ConfigType<typeof appConfig>,
     private readonly tenantResolver: TenantResolverService,
+    private readonly tenantDataSourceFactory: TenantDataSourceFactory,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -23,12 +34,37 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
-    if (!payload.tenantId) throw new Error("El token no contiene tenantId.");
+  async validate(payload: AccessTokenPayload) {
+    if (payload.tokenType !== "access" || !payload.tenantId || !payload.sid) {
+      throw new UnauthorizedException("La sesion no es valida.");
+    }
     const tenant = await this.tenantResolver.resolveById(payload.tenantId);
+    const dataSource = await this.tenantDataSourceFactory.get();
+    const sessions = await dataSource.query(
+      `SELECT session.id, session.last_activity_at
+       FROM public.report_auth_sessions AS session
+       JOIN public.user_auth ON user_auth.id_user = session.user_id
+         AND user_auth.is_active = true
+       WHERE session.id = $1 AND session.user_id = $2 AND session.tenant_id = $3
+         AND session.status = 'ACTIVE' AND session.expires_at > now()
+       LIMIT 1`,
+      [payload.sid, payload.sub, payload.tenantId],
+    );
+    if (!sessions.length)
+      throw new UnauthorizedException("La sesion vencio o fue revocada.");
+    if (
+      !sessions[0].last_activity_at ||
+      Date.now() - new Date(sessions[0].last_activity_at).getTime() > 60_000
+    ) {
+      await dataSource.query(
+        `UPDATE public.report_auth_sessions SET last_activity_at = now() WHERE id = $1`,
+        [payload.sid],
+      );
+    }
     return {
       userId: payload.sub,
       username: payload.username,
+      sessionId: payload.sid,
       tenantId: payload.tenantId,
       tenantDbName: tenant.dbName,
       modules: payload.modules || [],

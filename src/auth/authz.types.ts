@@ -35,6 +35,7 @@ export interface AuthenticatedUser {
   username: string;
   tenantId: string;
   tenantDbName: string;
+  sessionId: string;
   modules: Array<{ id: number; code: string; name: string; route: string }>;
 }
 
