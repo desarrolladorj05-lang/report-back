@@ -13,12 +13,14 @@ import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { JwtAuthGuard } from "./jwt.auth.guard";
 import { AuthzService } from "./authz.service";
+import { TenantDomainGuard } from "../config/tenancy/tenant-domain.guard";
 
 const ACCESS_COOKIE = "access_token";
 const REFRESH_COOKIE = "refresh_token";
 const REFRESH_COOKIE_PATH = "/api/auth";
 
 @Controller("auth")
+@UseGuards(TenantDomainGuard)
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
@@ -34,7 +36,6 @@ export class AuthController {
     const result = await this.authService.login(
       loginDto.username,
       loginDto.password,
-      this.getClientOrigin(request),
       this.getRequestContext(request),
     );
     this.setSessionCookies(response, result);
@@ -104,15 +105,6 @@ export class AuthController {
       maxAge: Math.max(0, result.refreshExpiresAt.getTime() - Date.now()),
       path: REFRESH_COOKIE_PATH,
     });
-  }
-
-  private getClientOrigin(request: ExpressRequest): string | undefined {
-    return (
-      request.get("origin") ??
-      request.get("referer") ??
-      request.get("x-client-origin") ??
-      undefined
-    );
   }
 
   private getRequestContext(request: ExpressRequest) {

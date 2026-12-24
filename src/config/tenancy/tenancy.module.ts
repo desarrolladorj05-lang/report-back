@@ -7,6 +7,7 @@ import { TenantResolverService } from "./tenant-resolver.service";
 import { Tenant } from "./tenant.entity";
 import { TenantUrl } from "./tenant-url.entity";
 import { TenancyContextService } from "./tenancy.context";
+import { TenantDomainGuard } from "./tenant-domain.guard";
 
 @Global()
 @Module({
@@ -20,12 +21,14 @@ import { TenancyContextService } from "./tenancy.context";
   providers: [
     TenancyContextService,
     TenantResolverService,
+    TenantDomainGuard,
     TenantConnectionManager,
     TenantDataSourceFactory,
   ],
   exports: [
     TenancyContextService,
     TenantResolverService,
+    TenantDomainGuard,
     TenantDataSourceFactory,
   ],
 })

@@ -5,10 +5,8 @@ import { ConfigType } from "@nestjs/config";
 import * as bcrypt from "bcryptjs";
 import { DataSource, EntityManager, ILike } from "typeorm";
 import { TenantDataSourceFactory } from "src/config/tenancy/tenant-ds.factory";
-import {
-  ResolvedTenant,
-  TenantResolverService,
-} from "src/config/tenancy/tenant-resolver.service";
+import { ResolvedTenant } from "src/config/tenancy/tenant-resolver.service";
+import { TenancyContextService } from "src/config/tenancy/tenancy.context";
 import { user_auth } from "src/users/user.entity";
 import { SSemUserModule } from "src/users/user_module.entity";
 import { appConfig } from "src/config/app.config";
@@ -26,19 +24,15 @@ type AuthTokenPayload = {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly tenantResolver: TenantResolverService,
     private readonly tenantDataSourceFactory: TenantDataSourceFactory,
+    private readonly tenancyContext: TenancyContextService,
     private readonly jwtService: JwtService,
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
   ) {}
 
-  async validateUser(
-    username: string,
-    password: string,
-    clientOrigin?: string,
-  ): Promise<any> {
-    const tenant = await this.tenantResolver.resolveForLogin(clientOrigin);
+  async validateUser(username: string, password: string): Promise<any> {
+    const tenant = this.getCurrentTenant();
     const dataSource = await this.tenantDataSourceFactory.get();
     const userRepository = dataSource.getRepository(user_auth);
     const user = await userRepository.findOne({
@@ -53,10 +47,9 @@ export class AuthService {
   async login(
     username: string,
     password: string,
-    clientOrigin?: string,
     requestContext: RequestContext = {},
   ) {
-    const user = await this.validateUser(username, password, clientOrigin);
+    const user = await this.validateUser(username, password);
     const dataSource = await this.tenantDataSourceFactory.get();
     if (!user) {
       await this.recordSecurityProcessLog(dataSource.manager, {
@@ -115,7 +108,12 @@ export class AuthService {
     requestContext: RequestContext = {},
   ) {
     const payload = await this.verifyRefreshToken(refreshToken);
-    const tenant = await this.tenantResolver.resolveById(payload.tenantId);
+    const tenant = this.getCurrentTenant();
+    if (payload.tenantId !== tenant.id) {
+      throw new UnauthorizedException(
+        "Refresh token no corresponde al tenant.",
+      );
+    }
     const dataSource = await this.tenantDataSourceFactory.get();
     const user = await this.findAuthorizedUserById(
       dataSource,
@@ -220,7 +218,8 @@ export class AuthService {
     } catch {
       return;
     }
-    await this.tenantResolver.resolveById(payload.tenantId);
+    const tenant = this.getCurrentTenant();
+    if (payload.tenantId !== tenant.id) return;
     const dataSource = await this.tenantDataSourceFactory.get();
     await dataSource.transaction(async (manager) => {
       await manager.query(
@@ -268,6 +267,17 @@ export class AuthService {
         route: permission.module.route,
       })),
     };
+  }
+
+  private getCurrentTenant(): ResolvedTenant {
+    const id = this.tenancyContext.getTenantId();
+    const dbName = this.tenancyContext.getDbName();
+    if (!id || !dbName) {
+      throw new UnauthorizedException(
+        "No se resolvio el tenant de la solicitud.",
+      );
+    }
+    return { id, dbName };
   }
 
   private async findAuthorizedUserById(

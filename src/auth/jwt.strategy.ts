@@ -6,6 +6,7 @@ import { ExtractJwt, Strategy } from "passport-jwt";
 import { appConfig } from "../config/app.config";
 import { TenantResolverService } from "../config/tenancy/tenant-resolver.service";
 import { TenantDataSourceFactory } from "../config/tenancy/tenant-ds.factory";
+import { TenancyContextService } from "../config/tenancy/tenancy.context";
 
 type AccessTokenPayload = {
   sub: string;
@@ -23,6 +24,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     config: ConfigType<typeof appConfig>,
     private readonly tenantResolver: TenantResolverService,
     private readonly tenantDataSourceFactory: TenantDataSourceFactory,
+    private readonly tenancyContext: TenancyContextService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -38,7 +40,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (payload.tokenType !== "access" || !payload.tenantId || !payload.sid) {
       throw new UnauthorizedException("La sesion no es valida.");
     }
-    const tenant = await this.tenantResolver.resolveById(payload.tenantId);
+    const requestTenantId = this.tenancyContext.getTenantId();
+    if (requestTenantId && requestTenantId !== payload.tenantId) {
+      throw new UnauthorizedException(
+        "El tenant del token no coincide con la URL.",
+      );
+    }
+    const tenant = requestTenantId
+      ? { id: requestTenantId, dbName: this.tenancyContext.getDbName()! }
+      : await this.tenantResolver.resolveById(payload.tenantId);
     const dataSource = await this.tenantDataSourceFactory.get();
     const sessions = await dataSource.query(
       `SELECT session.id, session.last_activity_at
